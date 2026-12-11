@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SonView</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="connect" class="card">
+    <h1>SonView</h1>
+    <p>ใส่รหัส 6 หลักที่แสดงบนมือถือ</p>
+    <form id="form">
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="\d{6}" placeholder="000000" autofocus>
+      <button id="go" type="submit">เชื่อมต่อ</button>
+    </form>
+    <p id="status" role="status"></p>
+  </main>
+
+  <section id="viewer" hidden>
+    <div id="stage"><video id="video" autoplay playsinline muted></video></div>
+    <nav id="bar">
+      <button data-key="back" title="ย้อนกลับ">◀</button>
+      <button data-key="home" title="หน้าหลัก">●</button>
+      <button data-key="recents" title="แอปล่าสุด">■</button>
+      <span id="name"></span>
+      <button id="hangup" class="danger">ตัดการเชื่อมต่อ</button>
+    </nav>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SonView</string>
+    <string name="start">เปิดใช้งาน</string>
+    <string name="stop">หยุดใช้งาน</string>
+    <string name="idle_hint">กดปุ่มด้านล่างเพื่อให้คอมพิวเตอร์เห็นและควบคุมมือถือเครื่องนี้ได้</string>
+    <string name="connecting">กำลังเชื่อมต่อเซิร์ฟเวอร์…</string>
+    <string name="code_hint">บนคอมพิวเตอร์ เปิดเว็บ SonView แล้วใส่รหัสนี้</string>
+    <string name="viewer_connected">คอมพิวเตอร์กำลังเชื่อมต่ออยู่</string>
+    <string name="offline">ออฟไลน์ กำลังลองเชื่อมต่อใหม่…</string>
+    <string name="control_off">ตอนนี้คอมดูจอได้อย่างเดียว แตะเพื่อเปิดให้ควบคุมได้ด้วย (ทำครั้งเดียว)</string>
+    <string name="enable_control">เปิดการควบคุม</string>
+    <string name="control_dialog_title">อนุญาตให้คอมควบคุมมือถือ</string>
+    <string name="control_dialog_msg">ในหน้าถัดไป เลือก \"แอปที่ติดตั้ง\" แล้วเลือก SonView และเปิดสวิตช์\n\nถ้าสวิตช์กดไม่ได้: ไปที่ ตั้งค่า → แอป → SonView → เมนู ⋮ มุมขวาบน → \"อนุญาตการตั้งค่าที่จำกัด\" แล้วลองใหม่</string>
+    <string name="go_settings">ไปที่การตั้งค่า</string>
+    <string name="cancel">ไว้ทีหลัง</string>
+    <string name="control_service_label">SonView ควบคุมจากคอมพิวเตอร์</string>
+    <string name="control_service_desc">ให้คอมพิวเตอร์ที่เชื่อมต่อผ่าน SonView แตะ ปัด และพิมพ์บนมือถือเครื่องนี้ได้ ใช้งานเฉพาะตอนที่คุณเปิดแชร์หน้าจอใน SonView เท่านั้น</string>
+    <string name="notif_channel">การแชร์หน้าจอ</string>
+    <string name="notif_title">SonView กำลังแชร์หน้าจอ</string>
+    <string name="notif_code">รหัสเชื่อมต่อ: %1$s</string>
+</resources>

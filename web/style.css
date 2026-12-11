@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #111418; color: #e8eaed; font-family: system-ui, "Segoe UI", "Leelawadee UI", sans-serif; }
+.card { max-width: 360px; margin: 15vh auto 0; padding: 32px; background: #1c2128; border-radius: 16px; text-align: center; }
+h1 { margin: 0 0 8px; font-size: 28px; }
+#code { width: 100%; font-size: 36px; letter-spacing: 12px; text-align: center; padding: 12px; border-radius: 10px; border: 2px solid #3a4250; background: #0d1014; color: inherit; }
+#code:focus { outline: none; border-color: #4c8dff; }
+button { font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; background: #2d3440; color: inherit; cursor: pointer; }
+#go { width: 100%; margin-top: 12px; padding: 14px; font-size: 18px; background: #4c8dff; color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+.danger { background: #c4392f; color: #fff; }
+#status { min-height: 1.4em; color: #ffb4a9; }
+#status.ok { color: #9ee6a8; }
+#viewer { display: flex; flex-direction: column; height: 100%; }
+#viewer[hidden] { display: none; }
+#stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+#video { max-width: 100%; max-height: 100%; background: #000; touch-action: none; cursor: pointer; }
+#bar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px; background: #1c2128; }
+#name { margin: 0 16px; color: #9aa0a6; }

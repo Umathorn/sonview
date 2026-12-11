@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SonView fake phone (dev)</title></head>
+<body style="font-family:system-ui;background:#222;color:#eee">
+<!-- Dev tool: acts like the Android app (same server protocol) so the web client can be tested without a phone. -->
+<h2>Fake phone — code: <span id="code">…</span></h2>
+<canvas id="screen" width="360" height="720" style="border:1px solid #555"></canvas>
+<pre id="log"></pre>
+<script>
+const $ = (id) => document.getElementById(id);
+const canvas = $('screen'), g = canvas.getContext('2d');
+let taps = [];
+(function draw(t) {
+  g.fillStyle = '#1e3a5f'; g.fillRect(0, 0, 360, 720);
+  g.fillStyle = '#fff'; g.font = '28px sans-serif'; g.fillText('Fake phone ' + Math.floor(t / 1000), 40, 80);
+  g.fillStyle = '#f80'; for (const p of taps) { g.beginPath(); g.arc(p.x * 360, p.y * 720, 12, 0, 7); g.fill(); }
+  requestAnimationFrame(draw);
+})(0);
+
+const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+let pc, ice = [];
+window.inputs = [];
+ws.onopen = () => ws.send(JSON.stringify({ type: 'host', deviceId: 'dev-' + Math.random(), name: 'Fake phone' }));
+ws.onmessage = async (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.type === 'hosted') { $('code').textContent = msg.code; ice = msg.iceServers; }
+  if (msg.type === 'viewer-joined') {
+    pc?.close();
+    pc = new RTCPeerConnection({ iceServers: ice });
+    const stream = canvas.captureStream(30);
+    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+    const dc = pc.createDataChannel('input');
+    dc.onmessage = (e) => {
+      const m = JSON.parse(e.data); window.inputs.push(m);
+      $('log').textContent += e.data + '\n';
+      if (m.t === 'tap') taps.push(m);
+    };
+    pc.onicecandidate = (e) => e.candidate && ws.send(JSON.stringify({ type: 'signal', data: { candidate: e.candidate } }));
+    await pc.setLocalDescription(await pc.createOffer());
+    ws.send(JSON.stringify({ type: 'signal', data: { sdp: pc.localDescription } }));
+  }
+  if (msg.type === 'signal') {
+    if (msg.data.sdp) await pc.setRemoteDescription(msg.data.sdp);
+    if (msg.data.candidate) await pc.addIceCandidate(msg.data.candidate);
+  }
+  if (msg.type === 'viewer-left') { pc?.close(); pc = null; }
+};
+</script>
+</body>
+</html>
