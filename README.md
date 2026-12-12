@@ -45,6 +45,16 @@ cd android
 # ไฟล์ APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
+ต้องมี JDK 17 ขึ้นไป (ใช้ JDK ที่มากับ Android Studio ได้) และ Android SDK (ถ้า build จากคำสั่ง ให้มีไฟล์ `android/local.properties` ที่มี `sdk.dir=...` หรือตั้ง `ANDROID_HOME`) ครั้งแรกจะดาวน์โหลด Gradle 9.6 และ Android SDK Platform 35 ให้เอง
+
+บน Windows (PowerShell) ใช้ JDK ของ Android Studio:
+
+```powershell
+cd android
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"   # หรือที่ที่ติดตั้ง Android Studio ไว้
+.\gradlew.bat assembleDebug
+```
+
 ค่าเริ่มต้นของ `sonview.server` คือ `ws://10.0.2.2:8080/ws` (เซิร์ฟเวอร์บนคอมเครื่องเดียวกัน เมื่อรันในอีมูเลเตอร์)
 
 ครั้งแรกที่เปิดแอป จะมีหน้าแนะนำการตั้งค่า 4 ขั้น (เปิดดูใหม่ได้จากปุ่ม **วิธีตั้งค่า**):
