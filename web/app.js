@@ -7,6 +7,22 @@ const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hos
 
 let ws, pc, input, pendingCandidates = [];
 
+// This browser's identity. The phone can remember it as trusted so it is not asked again.
+// pcId is a random secret kept only here: anyone holding it plus the code skips the question.
+const pcId = localStorage.getItem('sonview.pcId') ?? (() => {
+  const id = crypto.randomUUID();
+  localStorage.setItem('sonview.pcId', id);
+  return id;
+})();
+const pcName = (() => {
+  const ua = navigator.userAgent;
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'เบราว์เซอร์';
+  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS'
+    : /Mac OS X/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux' : '';
+  return os ? `${browser} บน ${os}` : browser;
+})();
+
 $('code').value = localStorage.getItem('sonview.code') ?? '';
 $('code').addEventListener('input', (e) => (e.target.value = e.target.value.replace(/\D/g, '')));
 
@@ -18,6 +34,7 @@ $('form').addEventListener('submit', (e) => {
 });
 
 $('hangup').addEventListener('click', () => disconnect('ตัดการเชื่อมต่อแล้ว', true));
+$('cancel').addEventListener('click', () => disconnect('ยกเลิกแล้ว', true));
 
 function status(text, ok = false) {
   $('status').textContent = text;
@@ -28,7 +45,7 @@ function connect(code) {
   $('go').disabled = true;
   status('กำลังเชื่อมต่อ…', true);
   const sock = (ws = new WebSocket(wsUrl));
-  sock.onopen = () => sock.send(JSON.stringify({ type: 'join', code }));
+  sock.onopen = () => sock.send(JSON.stringify({ type: 'join', code, pcId, pcName }));
   // Ignore close events from sockets we already dropped ourselves.
   sock.onclose = () => ws === sock && !pc && disconnect('การเชื่อมต่อกับเซิร์ฟเวอร์หลุด');
   sock.onmessage = async (ev) => {
@@ -39,11 +56,17 @@ function connect(code) {
           'not-found': 'ไม่พบรหัสนี้ ตรวจดูว่ามือถือเปิด SonView อยู่',
           busy: 'มือถือเครื่องนี้มีคนเชื่อมต่ออยู่แล้ว',
           'rate-limited': 'ใส่รหัสผิดหลายครั้ง รอสักครู่แล้วลองใหม่',
+          denied: 'มือถือไม่อนุญาตให้เชื่อมต่อ',
+          timeout: 'ไม่มีใครกดอนุญาตบนมือถือ ลองใหม่อีกครั้ง',
         }[msg.reason] ?? 'เชื่อมต่อไม่สำเร็จ');
-      case 'joined':
+      case 'waiting':
         localStorage.setItem('sonview.code', code);
+        $('cancel').hidden = false;
+        return status(`กด "อนุญาต" บนมือถือ ${msg.name ?? ''} เพื่อเชื่อมต่อ (คอมนี้ชื่อ "${pcName}")`, true);
+      case 'joined':
+        $('cancel').hidden = true;
         $('name').textContent = msg.name ?? '';
-        status('รอมือถือตอบรับ…', true);
+        status('อนุญาตแล้ว กำลังเปิดภาพ…', true);
         return createPeer(msg.iceServers);
       case 'signal':
         return onSignal(msg.data);
@@ -93,6 +116,7 @@ function disconnect(reason, sendLeave = false) {
   $('video').srcObject = null;
   $('viewer').hidden = true;
   $('connect').hidden = false;
+  $('cancel').hidden = true;
   $('go').disabled = false;
   status(reason);
 }

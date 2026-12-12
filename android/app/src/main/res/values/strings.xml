@@ -5,8 +5,8 @@
     <string name="stop">หยุดใช้งาน</string>
     <string name="idle_hint">กดปุ่มด้านล่างเพื่อให้คอมพิวเตอร์เห็นและควบคุมมือถือเครื่องนี้ได้</string>
     <string name="connecting">กำลังเชื่อมต่อเซิร์ฟเวอร์…</string>
-    <string name="code_hint">บนคอมพิวเตอร์ เปิดเว็บ SonView แล้วใส่รหัสนี้</string>
-    <string name="viewer_connected">คอมพิวเตอร์กำลังเชื่อมต่ออยู่</string>
+    <string name="code_hint">บนคอมพิวเตอร์ เปิด %1$s แล้วใส่รหัสนี้</string>
+    <string name="viewer_connected">%1$s กำลังเชื่อมต่ออยู่</string>
     <string name="offline">ออฟไลน์ กำลังลองเชื่อมต่อใหม่…</string>
     <string name="control_off">ตอนนี้คอมดูจอได้อย่างเดียว แตะเพื่อเปิดให้ควบคุมได้ด้วย (ทำครั้งเดียว)</string>
     <string name="enable_control">เปิดการควบคุม</string>
@@ -19,4 +19,44 @@
     <string name="notif_channel">การแชร์หน้าจอ</string>
     <string name="notif_title">SonView กำลังแชร์หน้าจอ</string>
     <string name="notif_code">รหัสเชื่อมต่อ: %1$s</string>
+
+    <!-- Phase 3: approving PCs -->
+    <string name="unknown_pc">คอมพิวเตอร์</string>
+    <string name="request_channel">คำขอเชื่อมต่อจากคอม</string>
+    <string name="request_title">%1$s ขอเชื่อมต่อ</string>
+    <string name="request_text">กดอนุญาตถ้าคุณเป็นคนขอเอง</string>
+    <string name="request_dialog_title">ให้คอมเครื่องนี้เชื่อมต่อไหม?</string>
+    <string name="request_message">\"%1$s\" ขอดูหน้าจอและควบคุมมือถือเครื่องนี้\n\nถ้าคุณไม่ได้เป็นคนขอเอง ให้กด ไม่อนุญาต</string>
+    <string name="remember_pc">จำคอมเครื่องนี้ ครั้งหน้าไม่ต้องถาม</string>
+    <string name="allow">อนุญาต</string>
+    <string name="deny">ไม่อนุญาต</string>
+    <string name="trusted_button">คอมที่จำไว้ (%1$d)</string>
+    <string name="trusted_title">คอมที่จำไว้</string>
+    <string name="trusted_empty">ยังไม่มีคอมที่จำไว้\n\nตอนกดอนุญาต ติ๊ก \"จำคอมเครื่องนี้\" แล้วครั้งหน้าคอมเครื่องนั้นจะเชื่อมต่อได้เลยโดยไม่ต้องถาม</string>
+    <string name="forget_one">ลืม \"%1$s\"? ครั้งหน้าคอมเครื่องนี้ต้องขออนุญาตใหม่</string>
+    <string name="forget_all">ลืมทั้งหมด</string>
+    <string name="forget_all_confirm">ลืมคอมทุกเครื่อง? ครั้งหน้าทุกเครื่องต้องขออนุญาตใหม่</string>
+    <string name="forget">ลืม</string>
+    <string name="cancel_short">ยกเลิก</string>
+    <string name="close">ปิด</string>
+    <string name="ok">ตกลง</string>
+
+    <!-- Phase 3: first-run guide -->
+    <string name="setup_button">วิธีตั้งค่า</string>
+    <string name="setup_counter">ขั้นที่ %1$d จาก %2$d</string>
+    <string name="setup_back">ย้อนกลับ</string>
+    <string name="setup_next">ถัดไป</string>
+    <string name="setup_skip">ข้ามไปก่อน</string>
+    <string name="setup_finish">เริ่มใช้งาน</string>
+    <string name="setup_done">✓ เรียบร้อย</string>
+    <string name="setup1_title">ยินดีต้อนรับสู่ SonView</string>
+    <string name="setup1_body">ใช้คอมพิวเตอร์ดูและควบคุมมือถือเครื่องนี้ผ่านอินเทอร์เน็ต: คลิกแทนการแตะ ลากแทนการปัด และพิมพ์ด้วยคีย์บอร์ดคอม\n\nปลอดภัยไว้ก่อน: ทุกครั้งที่คอมเครื่องใหม่ขอเชื่อมต่อ มือถือจะถามคุณก่อนเสมอ คอมของตัวเองเลือกให้จำไว้ได้ จะได้ไม่ต้องกดอนุญาตทุกครั้ง\n\nมีอีก 2 อย่างที่ต้องตั้งค่า ใช้เวลาไม่ถึงนาที</string>
+    <string name="setup2_title">เปิดการแจ้งเตือน</string>
+    <string name="setup2_body">SonView ใช้การแจ้งเตือนเพื่อ\n• แสดงรหัสเชื่อมต่อ\n• ถามคุณเมื่อมีคอมขอเชื่อมต่อ แม้คุณกำลังใช้แอปอื่นอยู่\n\nถ้าปิดการแจ้งเตือนไว้ คุณอาจไม่เห็นคำขอ และคอมจะเชื่อมต่อไม่ได้</string>
+    <string name="setup2_action">อนุญาตการแจ้งเตือน</string>
+    <string name="setup3_title">ให้คอมควบคุมได้</string>
+    <string name="setup3_body">ถ้าข้ามขั้นนี้ คอมจะดูจอได้อย่างเดียว\n\n1. กดปุ่มด้านล่าง\n2. เลือก \"แอปที่ติดตั้ง\" (บางรุ่นอยู่ใน \"บริการที่ดาวน์โหลด\")\n3. เลือก SonView แล้วเปิดสวิตช์\n\nSonView ใช้สิทธิ์นี้เฉพาะตอนที่คุณเปิดแชร์หน้าจอเท่านั้น</string>
+    <string name="setup3_extra">สวิตช์กดไม่ได้? กดที่นี่ แล้วเลือกเมนู ⋮ → \"อนุญาตการตั้งค่าที่จำกัด\"</string>
+    <string name="setup4_title">พร้อมใช้งาน</string>
+    <string name="setup4_body">ทุกครั้งที่จะใช้:\n\n1. ในหน้าหลักของแอป กด \"เปิดใช้งาน\" แล้วกด \"เริ่มเลย\"\n2. บนคอมพิวเตอร์ เปิด\n    %1$s\n3. ใส่รหัส 6 หลักที่แสดงบนมือถือ\n4. กด \"อนุญาต\" บนมือถือ (ติ๊ก \"จำคอมเครื่องนี้\" ถ้าเป็นคอมของคุณเอง)</string>
 </resources>

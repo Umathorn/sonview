@@ -1,5 +1,6 @@
-// SonView signaling server: pairs a phone with a browser by a 6-digit code
-// and relays WebRTC offer/answer/ICE messages between them. It also serves the web client.
+// SonView signaling server: pairs a phone with a browser by a 6-digit code,
+// asks the phone to approve the browser, then relays WebRTC offer/answer/ICE messages
+// between them. It also serves the web client.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -32,9 +33,12 @@ const server = http.createServer((req, res) => {
 });
 
 const rooms = new Rooms();
+// How long a PC waits for someone to tap "allow" on the phone.
+const APPROVAL_TIMEOUT_MS = Number(process.env.APPROVAL_TIMEOUT_MS ?? 60_000);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
 const send = (sock, msg) => sock && sock.readyState === 1 && sock.send(JSON.stringify(msg));
+const askHost = (host, viewer) => send(host, { type: 'viewer-request', pcId: viewer.pcId, pcName: viewer.pcName });
 
 wss.on('connection', (sock, req) => {
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
@@ -50,19 +54,46 @@ wss.on('connection', (sock, req) => {
         const code = rooms.addHost(sock, typeof msg.deviceId === 'string' ? msg.deviceId.slice(0, 64) : null);
         sock.name = String(msg.name ?? 'Android').slice(0, 64);
         send(sock, { type: 'hosted', code, iceServers: ICE_SERVERS });
+        // Phone reconnected while a PC was waiting: ask again.
+        const waiting = rooms.pendingViewer(sock);
+        if (waiting) askHost(sock, waiting);
         break;
       }
       case 'join': {
-        const r = rooms.join(sock, msg.code, ip);
+        clearTimeout(sock.approvalTimer);
+        const r = rooms.join(sock, msg.code, ip, { pcId: msg.pcId, pcName: msg.pcName });
         if (!r.ok) return send(sock, { type: 'error', reason: r.reason });
-        send(sock, { type: 'joined', name: r.room.host.name, iceServers: ICE_SERVERS });
-        send(r.room.host, { type: 'viewer-joined' });
+        send(sock, { type: 'waiting', name: r.room.host.name });
+        askHost(r.room.host, sock);
+        sock.approvalTimer = setTimeout(() => {
+          const host = r.room.host;
+          if (host && rooms.pendingViewer(host) === sock && rooms.deny(host)) {
+            send(sock, { type: 'error', reason: 'timeout' });
+            send(host, { type: 'viewer-left' });
+          }
+        }, APPROVAL_TIMEOUT_MS);
         break;
       }
-      case 'signal': // { type:'signal', data:{ sdp | candidate } }
+      case 'approve': {
+        const viewer = rooms.approve(sock);
+        if (!viewer) break;
+        clearTimeout(viewer.approvalTimer);
+        send(viewer, { type: 'joined', name: sock.name, iceServers: ICE_SERVERS });
+        send(sock, { type: 'viewer-joined', pcName: viewer.pcName });
+        break;
+      }
+      case 'deny': {
+        const viewer = rooms.deny(sock);
+        if (!viewer) break;
+        clearTimeout(viewer.approvalTimer);
+        send(viewer, { type: 'error', reason: 'denied' });
+        break;
+      }
+      case 'signal': // { type:'signal', data:{ sdp | candidate } }, only once approved
         send(rooms.peerOf(sock), { type: 'signal', data: msg.data });
         break;
       case 'leave': {
+        clearTimeout(sock.approvalTimer);
         const peer = rooms.remove(sock);
         send(peer, { type: sock.role === 'host' ? 'host-left' : 'viewer-left' });
         break;
@@ -71,6 +102,7 @@ wss.on('connection', (sock, req) => {
   });
 
   sock.on('close', () => {
+    clearTimeout(sock.approvalTimer);
     const role = sock.role;
     const peer = rooms.remove(sock);
     send(peer, { type: role === 'host' ? 'host-left' : 'viewer-left' });

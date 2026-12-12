@@ -50,13 +50,23 @@ class ShareService : Service() {
     private var peer: PeerSession? = null
     private var iceServers = JSONArray()
     private var code: String? = null
+    private var request: PcRequest? = null
+    private var requestSeq = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_ANSWER -> {
+                // From the approval screen or the notification buttons.
+                if (capturer == null) stopSelf() // Stale notification after sharing ended.
+                else answer(intent.getIntExtra(EXTRA_SEQ, -1), intent.getBooleanExtra(EXTRA_ALLOW, false), intent.getBooleanExtra(EXTRA_TRUST, false))
+                return START_NOT_STICKY
+            }
         }
         val permission = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_PERMISSION, Intent::class.java) }
         if (permission == null || capturer != null) return START_NOT_STICKY
@@ -83,6 +93,7 @@ class ShareService : Service() {
             onMessage = ::onServerMessage,
             onOffline = {
                 closePeer()
+                clearRequest() // The server asks again after reconnecting if the PC is still waiting.
                 ShareState.set(ShareState.Offline)
                 updateNotification(getString(R.string.offline))
             },
@@ -140,8 +151,21 @@ class ShareService : Service() {
                 ShareState.set(ShareState.Ready(code!!))
                 updateNotification(getString(R.string.notif_code, code))
             }
+            "viewer-request" -> {
+                val pcId = msg.optString("pcId")
+                val pcName = msg.optString("pcName").ifBlank { getString(R.string.unknown_pc) }
+                if (TrustedPcs.contains(this, pcId)) {
+                    signaling?.send(JSONObject().put("type", "approve"))
+                    return
+                }
+                val req = PcRequest(++requestSeq, pcId, pcName).also { request = it }
+                ShareState.set(ShareState.Ready(code.orEmpty(), request = req))
+                askUser(req)
+            }
             "viewer-joined" -> {
                 closePeer()
+                clearRequest()
+                val pcName = msg.optString("pcName").ifBlank { getString(R.string.unknown_pc) }
                 val f = factory ?: return
                 val t = track ?: return
                 peer = PeerSession(
@@ -150,12 +174,60 @@ class ShareService : Service() {
                     onInput = { m -> ControlService.instance?.handle(m) },
                     onFailed = { closePeer(); showReady() },
                 )
-                ShareState.set(ShareState.Ready(code.orEmpty(), viewerConnected = true))
-                updateNotification(getString(R.string.viewer_connected))
+                ShareState.set(ShareState.Ready(code.orEmpty(), viewer = pcName))
+                updateNotification(getString(R.string.viewer_connected, pcName))
             }
             "signal" -> msg.optJSONObject("data")?.let { peer?.onSignal(it) }
-            "viewer-left" -> { closePeer(); showReady() }
+            "viewer-left" -> { closePeer(); clearRequest(); showReady() }
         }
+    }
+
+    /**
+     * Asks the user, three ways, because Android limits each one:
+     * - the approval screen, which a background app may open only in some cases
+     *   (for example while its accessibility service is on);
+     * - the sharing notification gets Allow/Deny buttons. Android 15+ hides the content of
+     *   other notifications while the whole screen is shared, but not this one;
+     * - a high-priority notification, so the phone rings and shows a banner.
+     */
+    private fun askUser(req: PcRequest) {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(REQUEST_CHANNEL, getString(R.string.request_channel), NotificationManager.IMPORTANCE_HIGH))
+        nm.notify(REQUEST_NOTIF_ID, NotificationCompat.Builder(this, REQUEST_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.request_title, req.pcName))
+            .setContentText(getString(R.string.request_text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(approveScreen())
+            .addAction(0, getString(R.string.allow), answerPending(req, allow = true))
+            .addAction(0, getString(R.string.deny), answerPending(req, allow = false))
+            .setTimeoutAfter(REQUEST_TIMEOUT_MS)
+            .setAutoCancel(true)
+            .build())
+        updateNotification(getString(R.string.request_title, req.pcName), req)
+        runCatching { startActivity(ApproveActivity.intent(this)) }
+    }
+
+    private fun approveScreen() =
+        PendingIntent.getActivity(this, 2, ApproveActivity.intent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun answerPending(req: PcRequest, allow: Boolean) = PendingIntent.getService(
+        this, if (allow) 3 else 4, answerIntent(this, req.seq, allow, trust = false),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** The user's answer to request [seq]. Ignored if that request is no longer the current one. */
+    private fun answer(seq: Int, allow: Boolean, trust: Boolean) {
+        val req = request?.takeIf { it.seq == seq } ?: return
+        clearRequest()
+        if (allow && trust && req.pcId.isNotEmpty()) TrustedPcs.add(this, req.pcId, req.pcName)
+        signaling?.send(JSONObject().put("type", if (allow) "approve" else "deny"))
+        showReady()
+    }
+
+    private fun clearRequest() {
+        request = null
+        getSystemService(NotificationManager::class.java).cancel(REQUEST_NOTIF_ID)
     }
 
     private fun showReady() {
@@ -172,6 +244,7 @@ class ShareService : Service() {
 
     override fun onDestroy() {
         closePeer()
+        clearRequest()
         signaling?.close()
         runCatching { capturer?.stopCapture() }
         capturer?.dispose()
@@ -193,35 +266,57 @@ class ShareService : Service() {
         }
     }
 
-    private fun notification(text: String): Notification {
+    /** The sharing notification. While [req] waits for an answer it carries Allow/Deny instead of Stop. */
+    private fun notification(text: String, req: PcRequest? = null): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW))
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, ShareService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-        return NotificationCompat.Builder(this, CHANNEL)
+        val b = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notif_title))
             .setContentText(text)
-            .setContentIntent(open)
-            .addAction(0, getString(R.string.stop), stop)
             .setOngoing(true)
-            .build()
+        if (req == null) {
+            b.setContentIntent(open).addAction(0, getString(R.string.stop), stop)
+        } else {
+            b.setContentIntent(approveScreen())
+                .addAction(0, getString(R.string.allow), answerPending(req, allow = true))
+                .addAction(0, getString(R.string.deny), answerPending(req, allow = false))
+        }
+        return b.build()
     }
 
-    private fun updateNotification(text: String) {
-        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(text))
+    private fun updateNotification(text: String, req: PcRequest? = null) {
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(text, req))
     }
 
     companion object {
         private const val TAG = "SonView"
         private const val CHANNEL = "share"
+        private const val REQUEST_CHANNEL = "requests"
         private const val NOTIF_ID = 1
+        private const val REQUEST_NOTIF_ID = 2
+        private const val REQUEST_TIMEOUT_MS = 60_000L // Same as the server's approval timeout.
         private const val FPS = 30
         private const val MAX_SIDE = 1280
         private const val EXTRA_PERMISSION = "permission"
         private const val ACTION_STOP = "app.sonview.STOP"
+        private const val ACTION_ANSWER = "app.sonview.ANSWER"
+        private const val EXTRA_SEQ = "seq"
+        private const val EXTRA_ALLOW = "allow"
+        private const val EXTRA_TRUST = "trust"
+
+        private fun answerIntent(ctx: Context, seq: Int, allow: Boolean, trust: Boolean) =
+            Intent(ctx, ShareService::class.java).setAction(ACTION_ANSWER)
+                .putExtra(EXTRA_SEQ, seq).putExtra(EXTRA_ALLOW, allow).putExtra(EXTRA_TRUST, trust)
+
+        /** Allow or refuse the PC in request [seq]; [trust] also remembers it. */
+        fun answer(ctx: Context, seq: Int, allow: Boolean, trust: Boolean) {
+            ctx.startService(answerIntent(ctx, seq, allow, trust))
+        }
 
         fun start(ctx: Context, resultCode: Int, data: Intent) {
             check(resultCode == Activity.RESULT_OK)

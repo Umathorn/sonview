@@ -4,6 +4,12 @@
 <body style="font-family:system-ui;background:#222;color:#eee">
 <!-- Dev tool: acts like the Android app (same server protocol) so the web client can be tested without a phone. -->
 <h2>Fake phone — code: <span id="code">…</span></h2>
+<div id="ask" hidden style="background:#333;padding:12px;margin:8px 0;max-width:360px">
+  <b id="askName"></b> ขอเชื่อมต่อ<br>
+  <label><input type="checkbox" id="trust"> จำคอมเครื่องนี้ ไม่ต้องถามอีก</label><br>
+  <button id="approve">อนุญาต</button> <button id="deny">ไม่อนุญาต</button>
+</div>
+<p>Trusted PCs: <span id="trusted"></span> <button id="forget">ลืมทั้งหมด</button></p>
 <canvas id="screen" width="360" height="720" style="border:1px solid #555"></canvas>
 <pre id="log"></pre>
 <script>
@@ -20,10 +26,26 @@ let taps = [];
 const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
 let pc, ice = [];
 window.inputs = [];
+// Same rule as the Android app: a PC the user marked as trusted is let in without asking.
+const trusted = () => JSON.parse(localStorage.getItem('fake.trusted') ?? '{}');
+const showTrusted = () => ($('trusted').textContent = Object.values(trusted()).join(', ') || '(none)');
+showTrusted();
+let request = null;
+const answer = (type) => { ws.send(JSON.stringify({ type })); $('ask').hidden = true; request = null; };
+$('approve').onclick = () => {
+  if ($('trust').checked) localStorage.setItem('fake.trusted', JSON.stringify({ ...trusted(), [request.pcId]: request.pcName }));
+  showTrusted(); answer('approve');
+};
+$('deny').onclick = () => answer('deny');
+$('forget').onclick = () => { localStorage.removeItem('fake.trusted'); showTrusted(); };
 ws.onopen = () => ws.send(JSON.stringify({ type: 'host', deviceId: 'dev-' + Math.random(), name: 'Fake phone' }));
 ws.onmessage = async (ev) => {
   const msg = JSON.parse(ev.data);
   if (msg.type === 'hosted') { $('code').textContent = msg.code; ice = msg.iceServers; }
+  if (msg.type === 'viewer-request') {
+    if (msg.pcId && trusted()[msg.pcId]) return ws.send(JSON.stringify({ type: 'approve' }));
+    request = msg; $('askName').textContent = msg.pcName; $('trust').checked = false; $('ask').hidden = false;
+  }
   if (msg.type === 'viewer-joined') {
     pc?.close();
     pc = new RTCPeerConnection({ iceServers: ice });
@@ -43,7 +65,7 @@ ws.onmessage = async (ev) => {
     if (msg.data.sdp) await pc.setRemoteDescription(msg.data.sdp);
     if (msg.data.candidate) await pc.addIceCandidate(msg.data.candidate);
   }
-  if (msg.type === 'viewer-left') { pc?.close(); pc = null; }
+  if (msg.type === 'viewer-left') { pc?.close(); pc = null; $('ask').hidden = true; request = null; }
 };
 </script>
 </body>
