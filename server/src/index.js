@@ -18,6 +18,14 @@ const ICE_SERVERS = process.env.ICE_SERVERS
   ? JSON.parse(process.env.ICE_SERVERS)
   : [{ urls: 'stun:stun.l.google.com:19302' }];
 
+// Behind a proxy or tunnel every connection comes from the proxy, so the real client IP
+// (used for the wrong-code rate limit) must come from a header the proxy sets, e.g.
+// TRUST_PROXY_HEADER=cf-connecting-ip for Cloudflare Tunnel. Leave it unset when clients
+// connect directly: a header could then be faked to dodge the rate limit.
+const TRUST_PROXY_HEADER = process.env.TRUST_PROXY_HEADER?.toLowerCase();
+const clientIp = (req) =>
+  (TRUST_PROXY_HEADER && String(req.headers[TRUST_PROXY_HEADER] ?? '').split(',')[0].trim()) || req.socket.remoteAddress;
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 const server = http.createServer((req, res) => {
@@ -41,7 +49,7 @@ const send = (sock, msg) => sock && sock.readyState === 1 && sock.send(JSON.stri
 const askHost = (host, viewer) => send(host, { type: 'viewer-request', pcId: viewer.pcId, pcName: viewer.pcName });
 
 wss.on('connection', (sock, req) => {
-  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
+  const ip = clientIp(req);
   sock.isAlive = true;
   sock.on('pong', () => (sock.isAlive = true));
 

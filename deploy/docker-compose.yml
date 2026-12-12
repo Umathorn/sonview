@@ -1,0 +1,36 @@
+# SonView on a server machine behind Cloudflare Tunnel.
+# No port is opened on the machine: the tunnel connects out to Cloudflare, which serves
+# https://<your hostname> and forwards to the sonview container.
+#
+#   cd deploy
+#   cp .env.example .env     # put your TUNNEL_TOKEN in it
+#   docker compose up -d --build
+#
+# In the Cloudflare dashboard, the tunnel's public hostname must point to: http://sonview:8080
+
+services:
+  sonview:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Real client IP for the rate limit; only cloudflared can reach this container.
+      TRUST_PROXY_HEADER: cf-connecting-ip
+      # Optional STUN/TURN list as JSON (see README). Empty = Google STUN only.
+      ICE_SERVERS: ${ICE_SERVERS:-}
+      APPROVAL_TIMEOUT_MS: ${APPROVAL_TIMEOUT_MS:-60000}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in deploy/.env}
+    depends_on:
+      - sonview

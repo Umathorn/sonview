@@ -12,6 +12,7 @@ Remote-control an Android phone from a Windows PC over the internet.
 | `server/` | เซิร์ฟเวอร์ Node.js: จับคู่มือถือกับคอมด้วยรหัส 6 หลัก, ส่งต่อสัญญาณ WebRTC และเสิร์ฟหน้าเว็บ |
 | `web/` | เว็บไคลเอนต์ฝั่งคอม: ดูจอ, คลิก = แตะ, ลาก = ปัด, คลิกขวา/Esc = ย้อนกลับ, ล้อเมาส์ = เลื่อน, พิมพ์/วาง (Ctrl+V) ลงช่องที่โฟกัสบนมือถือ |
 | `web/dev/phone.html` | มือถือจำลองในเบราว์เซอร์ ไว้ทดสอบเว็บโดยไม่ต้องใช้มือถือจริง |
+| `deploy/` | Docker Compose สำหรับรันบนเครื่อง server ผ่าน Cloudflare Tunnel |
 | `android/` | แอป Android (Kotlin): MediaProjection จับภาพจอ → WebRTC, AccessibilityService รับการแตะ/ปัด/พิมพ์ |
 
 ภาพและการควบคุมวิ่งตรงระหว่างมือถือกับคอมแบบ peer-to-peer (เข้ารหัส DTLS/SRTP) เซิร์ฟเวอร์ใช้แค่ตอนจับคู่ ถ้าเชื่อมตรงไม่ได้ (เช่นเน็ตมือถือบางเครือข่าย) ต้องมี TURN server ช่วยส่งต่อ
@@ -30,10 +31,36 @@ npm test             # unit tests
 ตัวแปรสภาพแวดล้อม:
 - `PORT` — พอร์ต (ค่าเริ่มต้น 8080)
 - `APPROVAL_TIMEOUT_MS` — เวลารอให้กดอนุญาตบนมือถือ (ค่าเริ่มต้น 60000 = 1 นาที)
+- `TRUST_PROXY_HEADER` — ถ้าอยู่หลัง proxy/tunnel ให้ใส่ชื่อ header ที่มี IP จริงของผู้ใช้ (Cloudflare Tunnel: `cf-connecting-ip`) ใช้กับการจำกัดการเดารหัส ถ้าผู้ใช้ต่อตรงไม่ผ่าน proxy อย่าตั้ง เพราะ header ปลอมได้
 - `ICE_SERVERS` — JSON ของ STUN/TURN เช่น
   `[{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:turn.example.com:3478","username":"u","credential":"p"}]`
 
-ใช้งานข้ามอินเทอร์เน็ตจริง: deploy ด้วย `server/Dockerfile` (build จากรากของ repo: `docker build -f server/Dockerfile .`) ไปที่ VPS หรือบริการคลาวด์ที่มี **HTTPS** (เบราว์เซอร์ต้องใช้ https/wss) แล้วติดตั้ง TURN (เช่น coturn) หรือใช้บริการ TURN
+## ใช้งานข้ามอินเทอร์เน็ต: เครื่อง server + Cloudflare Tunnel
+
+เครื่อง server ไม่ต้องเปิดพอร์ตหรือมี IP สาธารณะ tunnel จะต่อออกไปหา Cloudflare เอง และได้ HTTPS ฟรี (เบราว์เซอร์ต้องใช้ https/wss)
+
+ต้องมี: บัญชี Cloudflare (ฟรี) และโดเมนที่ใช้ DNS ของ Cloudflare, เครื่อง server ที่ติดตั้ง Docker (Linux: Docker Engine, Windows: Docker Desktop)
+
+1. **สร้าง tunnel:** Cloudflare dashboard → Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared แล้วคัดลอก token (ตัวยาว ๆ หลัง `--token` ในคำสั่งตัวอย่าง)
+2. **ตั้ง public hostname** ของ tunnel: เช่น `sonview.โดเมนของคุณ` → Service: `HTTP` → URL: `sonview:8080`
+3. **บนเครื่อง server:**
+   ```bash
+   git clone <repo นี้> sonview && cd sonview/deploy
+   cp .env.example .env      # ใส่ TUNNEL_TOKEN
+   docker compose up -d --build
+   ```
+4. **ตรวจ:** เปิด `https://sonview.โดเมนของคุณ/healthz` ต้องได้ `ok` แล้วเปิด `https://sonview.โดเมนของคุณ` ต้องเห็นหน้าใส่รหัส
+5. **build แอปให้ชี้ไปที่เซิร์ฟเวอร์นี้** แล้วติดตั้ง APK ลงมือถือ:
+   ```powershell
+   cd android
+   .\gradlew.bat assembleDebug -Psonview.server=wss://sonview.โดเมนของคุณ/ws
+   ```
+
+อัปเดตเซิร์ฟเวอร์ทีหลัง: `git pull && docker compose up -d --build` ในโฟลเดอร์ `deploy`
+
+ไม่ใช้ Docker ก็ได้: รัน `npm start` ในโฟลเดอร์ `server` (ตั้ง `TRUST_PROXY_HEADER=cf-connecting-ip`), ติดตั้ง cloudflared แล้วรัน `cloudflared service install <token>` และตั้ง public hostname เป็น `http://localhost:8080`
+
+**TURN:** tunnel ส่งต่อได้แค่ HTTP/WebSocket ไม่รองรับ TURN (ต้องใช้ UDP) ปกติภาพวิ่งตรงมือถือ↔คอมได้ด้วย STUN อย่างเดียว ถ้าเจอกรณีต่อติดแต่ภาพไม่ขึ้น (มักเป็นเน็ตมือถือบางค่าย) ต้องหาบริการ TURN ที่ให้ username/credential แบบคงที่ แล้วใส่ใน `ICE_SERVERS` ในไฟล์ `deploy/.env` (บริการที่ออก credential แบบหมดอายุเร็วยังใช้ไม่ได้ ต้องเพิ่มโค้ดก่อน)
 
 ## สร้างแอป Android
 
