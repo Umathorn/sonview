@@ -55,13 +55,24 @@ wss.on('connection', (sock, req) => {
       case 'join': {
         const r = rooms.join(sock, msg.code, ip);
         if (!r.ok) return send(sock, { type: 'error', reason: r.reason });
+        // The phone must approve the PC (or have it saved as trusted) before any video flows.
+        const str = (v) => (typeof v === 'string' ? v.slice(0, 64) : '');
         send(sock, { type: 'joined', name: r.room.host.name, iceServers: ICE_SERVERS });
-        send(r.room.host, { type: 'viewer-joined' });
+        send(r.room.host, { type: 'viewer-joined', viewerId: str(msg.viewerId), viewerName: str(msg.viewerName) });
         break;
       }
       case 'signal': // { type:'signal', data:{ sdp | candidate } }
         send(rooms.peerOf(sock), { type: 'signal', data: msg.data });
         break;
+      case 'deny': { // phone rejected the PC
+        if (sock.role !== 'host') break;
+        const viewer = rooms.peerOf(sock);
+        if (viewer) {
+          rooms.remove(viewer);
+          send(viewer, { type: 'error', reason: 'denied' });
+        }
+        break;
+      }
       case 'leave': {
         const peer = rooms.remove(sock);
         send(peer, { type: sock.role === 'host' ? 'host-left' : 'viewer-left' });

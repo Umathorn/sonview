@@ -24,7 +24,12 @@ ws.onopen = () => ws.send(JSON.stringify({ type: 'host', deviceId: 'dev-' + Math
 ws.onmessage = async (ev) => {
   const msg = JSON.parse(ev.data);
   if (msg.type === 'hosted') { $('code').textContent = msg.code; ice = msg.iceServers; }
+  if (msg.type === 'viewer-joined' && new URLSearchParams(location.search).has('deny')) {
+    window.lastViewer = msg; // simulate the owner tapping "Deny"
+    return ws.send(JSON.stringify({ type: 'deny' }));
+  }
   if (msg.type === 'viewer-joined') {
+    window.lastViewer = msg;
     pc?.close();
     pc = new RTCPeerConnection({ iceServers: ice });
     const stream = canvas.captureStream(30);

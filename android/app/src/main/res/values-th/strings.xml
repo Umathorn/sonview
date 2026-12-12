@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start">เปิดใช้งาน</string>
+    <string name="stop">หยุดใช้งาน</string>
+    <string name="idle_hint">กดปุ่มด้านล่างเพื่อให้คอมพิวเตอร์เห็นและควบคุมมือถือเครื่องนี้ได้</string>
+    <string name="connecting">กำลังเชื่อมต่อเซิร์ฟเวอร์…</string>
+    <string name="code_hint">บนคอมพิวเตอร์ เปิดเว็บ SonView แล้วใส่รหัสนี้</string>
+    <string name="viewer_connected">คอมพิวเตอร์กำลังเชื่อมต่ออยู่</string>
+    <string name="offline">ออฟไลน์ กำลังลองเชื่อมต่อใหม่…</string>
+    <string name="control_off">ตอนนี้คอมดูจอได้อย่างเดียว แตะเพื่อให้ควบคุมได้ด้วย (ทำครั้งเดียว)</string>
+    <string name="forget_pcs">ล้างรายการคอมที่จำไว้</string>
+    <string name="forgot_pcs">ล้างรายการคอมที่จำไว้แล้ว</string>
+
+    <string name="disclosure_title">อนุญาตให้คอมพิวเตอร์ควบคุมมือถือเครื่องนี้</string>
+    <string name="disclosure_body">SonView ใช้ Accessibility Service API ของ Android เพื่อให้คอมพิวเตอร์ที่คุณเชื่อมต่อควบคุมมือถือเครื่องนี้ได้\n\n<b>ทำอะไร:</b> หลังจากคุณเริ่มแชร์หน้าจอและกดอนุญาตคอมพิวเตอร์แล้ว SonView จะแตะ ปัด กดปุ่มย้อนกลับ / หน้าหลัก / แอปล่าสุด และพิมพ์ข้อความตามที่คุณสั่งจากคอมเครื่องนั้น\n\n<b>ข้อมูลที่เข้าถึง:</b> ค้นหาช่องข้อความที่กำลังพิมพ์อยู่และอ่านข้อความในช่องนั้น เพื่อเติมข้อความที่พิมพ์จากคอมเท่านั้น\n\n<b>การใช้ข้อมูล:</b> ข้อมูลนี้อยู่บนมือถือของคุณเท่านั้น SonView ไม่เก็บ ไม่บันทึก ไม่แชร์ และไม่ส่งข้อมูลนี้ไปยังเซิร์ฟเวอร์ใดๆ SonView ไม่ทำอะไรเอง จะทำเฉพาะคำสั่งที่คุณส่งจากคอมที่คุณอนุญาตแล้ว\n\nปิดได้ทุกเมื่อที่ การตั้งค่า → การช่วยเหลือพิเศษ ถ้าไม่ยอมรับ คอมยังดูหน้าจอได้ แต่ควบคุมไม่ได้\n\nขั้นต่อไป: ในหน้าการตั้งค่า เลือก SonView แล้วเปิดสวิตช์</string>
+    <string name="disclosure_accept">ยอมรับและไปที่การตั้งค่า</string>
+    <string name="disclosure_decline">ไม่ยอมรับ</string>
+
+    <string name="control_service_label">SonView ควบคุมจากคอมพิวเตอร์</string>
+    <string name="control_service_desc">ให้คอมพิวเตอร์ที่คุณอนุญาตใน SonView แตะ ปัด และพิมพ์บนมือถือเครื่องนี้ได้ ทำงานเฉพาะตอนที่คุณแชร์หน้าจอใน SonView เท่านั้น</string>
+
+    <string name="notif_channel">การแชร์หน้าจอ</string>
+    <string name="notif_title">SonView กำลังแชร์หน้าจอ</string>
+    <string name="notif_code">รหัสเชื่อมต่อ: %1$s</string>
+
+    <string name="approve_channel">คำขอเชื่อมต่อ</string>
+    <string name="approve_title">อนุญาตให้คอมเครื่องนี้เชื่อมต่อไหม</string>
+    <string name="approve_text">%1$s ขอดูและควบคุมมือถือเครื่องนี้</string>
+    <string name="approve_once">อนุญาต</string>
+    <string name="approve_always">อนุญาตเสมอ</string>
+    <string name="deny">ปฏิเสธ</string>
+</resources>

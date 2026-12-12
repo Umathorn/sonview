@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var code: TextView
     private lateinit var toggle: MaterialButton
     private lateinit var enableControl: MaterialButton
+    private var approvalDialog: androidx.appcompat.app.AlertDialog? = null
 
     private val projection = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val data = r.data
@@ -45,7 +46,11 @@ class MainActivity : AppCompatActivity() {
         toggle.setOnClickListener {
             if (ShareState.flow.value == ShareState.Idle) start() else ShareService.stop(this)
         }
-        enableControl.setOnClickListener { explainControl() }
+        enableControl.setOnClickListener { showAccessibilityDisclosure() }
+        findViewById<MaterialButton>(R.id.forget).setOnClickListener {
+            TrustedPcs.clear(this)
+            android.widget.Toast.makeText(this, R.string.forgot_pcs, android.widget.Toast.LENGTH_SHORT).show()
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -74,14 +79,38 @@ class MainActivity : AppCompatActivity() {
         projection.launch(mpm.createScreenCaptureIntent())
     }
 
-    private fun explainControl() {
+    /**
+     * Prominent disclosure required by Google Play before the user enables the
+     * Accessibility service. It needs an explicit "Agree"; declining keeps view-only mode,
+     * and the user can reopen it any time from the "allow control" button.
+     */
+    private fun showAccessibilityDisclosure() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.control_dialog_title)
-            .setMessage(R.string.control_dialog_msg)
-            .setPositiveButton(R.string.go_settings) { _, _ ->
+            .setTitle(R.string.disclosure_title)
+            .setMessage(getText(R.string.disclosure_body))
+            .setCancelable(false)
+            .setPositiveButton(R.string.disclosure_accept) { _, _ ->
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(R.string.disclosure_decline, null)
+            .show()
+    }
+
+    /** Ask the owner whether a computer may connect (also offered as a notification). */
+    private fun showApproval(name: String?) {
+        if (name == null) {
+            approvalDialog?.dismiss()
+            approvalDialog = null
+            return
+        }
+        if (approvalDialog?.isShowing == true) return
+        approvalDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.approve_title)
+            .setMessage(getString(R.string.approve_text, name))
+            .setCancelable(false)
+            .setPositiveButton(R.string.approve_once) { _, _ -> ShareService.approve(this, remember = false) }
+            .setNeutralButton(R.string.approve_always) { _, _ -> ShareService.approve(this, remember = true) }
+            .setNegativeButton(R.string.deny) { _, _ -> ShareService.deny(this) }
             .show()
     }
 
@@ -89,6 +118,8 @@ class MainActivity : AppCompatActivity() {
         val sharing = state != ShareState.Idle
         toggle.setText(if (sharing) R.string.stop else R.string.start)
         enableControl.visibility = if (sharing && !ControlService.isEnabled(this)) View.VISIBLE else View.GONE
+
+        showApproval((state as? ShareState.Ready)?.pendingViewer)
 
         when (state) {
             ShareState.Idle -> { hint.setText(R.string.idle_hint); code.visibility = View.GONE }

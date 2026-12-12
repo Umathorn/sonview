@@ -7,7 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface ShareState {
     data object Idle : ShareState
     data object Connecting : ShareState
-    data class Ready(val code: String, val viewerConnected: Boolean = false) : ShareState
+    data class Ready(
+        val code: String,
+        val viewerConnected: Boolean = false,
+        /** Name of a computer waiting for the user to allow it, or null. */
+        val pendingViewer: String? = null,
+    ) : ShareState
     data object Offline : ShareState
 
     companion object {

@@ -1,22 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SonView</string>
-    <string name="start">เปิดใช้งาน</string>
-    <string name="stop">หยุดใช้งาน</string>
-    <string name="idle_hint">กดปุ่มด้านล่างเพื่อให้คอมพิวเตอร์เห็นและควบคุมมือถือเครื่องนี้ได้</string>
-    <string name="connecting">กำลังเชื่อมต่อเซิร์ฟเวอร์…</string>
-    <string name="code_hint">บนคอมพิวเตอร์ เปิดเว็บ SonView แล้วใส่รหัสนี้</string>
-    <string name="viewer_connected">คอมพิวเตอร์กำลังเชื่อมต่ออยู่</string>
-    <string name="offline">ออฟไลน์ กำลังลองเชื่อมต่อใหม่…</string>
-    <string name="control_off">ตอนนี้คอมดูจอได้อย่างเดียว แตะเพื่อเปิดให้ควบคุมได้ด้วย (ทำครั้งเดียว)</string>
-    <string name="enable_control">เปิดการควบคุม</string>
-    <string name="control_dialog_title">อนุญาตให้คอมควบคุมมือถือ</string>
-    <string name="control_dialog_msg">ในหน้าถัดไป เลือก \"แอปที่ติดตั้ง\" แล้วเลือก SonView และเปิดสวิตช์\n\nถ้าสวิตช์กดไม่ได้: ไปที่ ตั้งค่า → แอป → SonView → เมนู ⋮ มุมขวาบน → \"อนุญาตการตั้งค่าที่จำกัด\" แล้วลองใหม่</string>
-    <string name="go_settings">ไปที่การตั้งค่า</string>
-    <string name="cancel">ไว้ทีหลัง</string>
-    <string name="control_service_label">SonView ควบคุมจากคอมพิวเตอร์</string>
-    <string name="control_service_desc">ให้คอมพิวเตอร์ที่เชื่อมต่อผ่าน SonView แตะ ปัด และพิมพ์บนมือถือเครื่องนี้ได้ ใช้งานเฉพาะตอนที่คุณเปิดแชร์หน้าจอใน SonView เท่านั้น</string>
-    <string name="notif_channel">การแชร์หน้าจอ</string>
-    <string name="notif_title">SonView กำลังแชร์หน้าจอ</string>
-    <string name="notif_code">รหัสเชื่อมต่อ: %1$s</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="idle_hint">Tap the button below to let your computer see and control this phone.</string>
+    <string name="connecting">Connecting to server…</string>
+    <string name="code_hint">On your computer, open SonView and enter this code</string>
+    <string name="viewer_connected">A computer is connected</string>
+    <string name="offline">Offline. Reconnecting…</string>
+    <string name="control_off">The computer can only view right now. Tap to allow control too (one time).</string>
+    <string name="forget_pcs">Forget saved computers</string>
+    <string name="forgot_pcs">Saved computers removed</string>
+
+    <!-- Prominent disclosure for the Accessibility Service API (Google Play policy). -->
+    <string name="disclosure_title">Allow your computer to control this phone</string>
+    <string name="disclosure_body">SonView uses the Android Accessibility Service API so the computer you connect can control this phone.\n\n<b>What it does:</b> after you start sharing and approve a computer, SonView performs the taps, swipes, Back / Home / Recents buttons and typing that you send from that computer.\n\n<b>Data it accesses:</b> it finds the text field that has focus and reads that field\'s text, only so typed text can be added to it.\n\n<b>How the data is used:</b> this data stays on your phone. SonView does not collect, store or share it and does not send it to any server. SonView never acts on its own; it only performs actions you send from a computer you approved.\n\nYou can turn this off at any time in Settings → Accessibility. If you decline, your computer can still view the screen but cannot control it.\n\nNext: on the settings screen, choose SonView and turn it on.</string>
+    <string name="disclosure_accept">Agree and open settings</string>
+    <string name="disclosure_decline">No thanks</string>
+
+    <string name="control_service_label">SonView remote control</string>
+    <string name="control_service_desc">Lets a computer that you approved in SonView tap, swipe and type on this phone. Works only while you are sharing your screen in SonView.</string>
+
+    <string name="notif_channel">Screen sharing</string>
+    <string name="notif_title">SonView is sharing your screen</string>
+    <string name="notif_code">Connection code: %1$s</string>
+
+    <string name="approve_channel">Connection requests</string>
+    <string name="approve_title">Allow this computer to connect?</string>
+    <string name="approve_text">%1$s wants to view and control this phone</string>
+    <string name="approve_once">Allow</string>
+    <string name="approve_always">Always allow</string>
+    <string name="deny">Deny</string>
 </resources>

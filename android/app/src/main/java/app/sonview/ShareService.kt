@@ -50,13 +50,20 @@ class ShareService : Service() {
     private var peer: PeerSession? = null
     private var iceServers = JSONArray()
     private var code: String? = null
+    private var pending: Pair<String, String>? = null // (viewerId, viewerName) awaiting approval
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val autoDeny = Runnable { deny() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
+            ACTION_APPROVE, ACTION_DENY -> {
+                if (capturer == null) { stopSelf(); return START_NOT_STICKY } // stale tap after sharing ended
+                if (intent!!.action == ACTION_APPROVE) approve(intent.getBooleanExtra(EXTRA_REMEMBER, false)) else deny()
+                return START_NOT_STICKY
+            }
         }
         val permission = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_PERMISSION, Intent::class.java) }
         if (permission == null || capturer != null) return START_NOT_STICKY
@@ -82,6 +89,7 @@ class ShareService : Service() {
             deviceName = Build.MODEL,
             onMessage = ::onServerMessage,
             onOffline = {
+                clearPending()
                 closePeer()
                 ShareState.set(ShareState.Offline)
                 updateNotification(getString(R.string.offline))
@@ -142,20 +150,80 @@ class ShareService : Service() {
             }
             "viewer-joined" -> {
                 closePeer()
-                val f = factory ?: return
-                val t = track ?: return
-                peer = PeerSession(
-                    factory = f, videoTrack = t, iceServers = iceServers,
-                    sendSignal = { data -> signaling?.send(JSONObject().put("type", "signal").put("data", data)) },
-                    onInput = { m -> ControlService.instance?.handle(m) },
-                    onFailed = { closePeer(); showReady() },
-                )
-                ShareState.set(ShareState.Ready(code.orEmpty(), viewerConnected = true))
-                updateNotification(getString(R.string.viewer_connected))
+                val id = msg.optString("viewerId")
+                val name = msg.optString("viewerName").ifEmpty { "PC" }
+                if (TrustedPcs.contains(this, id)) {
+                    startPeer()
+                } else {
+                    // Never share without the phone owner's OK.
+                    pending = id to name
+                    ShareState.set(ShareState.Ready(code.orEmpty(), pendingViewer = name))
+                    showApprovalNotification(name)
+                    main.postDelayed(autoDeny, APPROVAL_TIMEOUT_MS)
+                }
             }
             "signal" -> msg.optJSONObject("data")?.let { peer?.onSignal(it) }
-            "viewer-left" -> { closePeer(); showReady() }
+            "viewer-left" -> { clearPending(); closePeer(); showReady() }
         }
+    }
+
+    private fun approve(remember: Boolean) {
+        val (id, _) = pending ?: return
+        if (remember) TrustedPcs.add(this, id)
+        clearPending()
+        startPeer()
+    }
+
+    private fun deny() {
+        if (pending == null) return
+        clearPending()
+        signaling?.send(JSONObject().put("type", "deny"))
+        showReady()
+    }
+
+    private fun clearPending() {
+        pending = null
+        main.removeCallbacks(autoDeny)
+        getSystemService(NotificationManager::class.java).cancel(APPROVE_NOTIF_ID)
+    }
+
+    private fun startPeer() {
+        val f = factory ?: return
+        val t = track ?: return
+        peer = PeerSession(
+            factory = f, videoTrack = t, iceServers = iceServers,
+            sendSignal = { data -> signaling?.send(JSONObject().put("type", "signal").put("data", data)) },
+            onInput = { m -> ControlService.instance?.handle(m) },
+            onFailed = { closePeer(); showReady() },
+        )
+        ShareState.set(ShareState.Ready(code.orEmpty(), viewerConnected = true))
+        updateNotification(getString(R.string.viewer_connected))
+    }
+
+    private fun showApprovalNotification(name: String) {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(NotificationChannel(APPROVE_CHANNEL, getString(R.string.approve_channel), NotificationManager.IMPORTANCE_HIGH))
+        }
+        fun action(req: Int, act: String, remember: Boolean = false) = PendingIntent.getService(
+            this, req, Intent(this, ShareService::class.java).setAction(act).putExtra(EXTRA_REMEMBER, remember),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(this, APPROVE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.approve_title))
+            .setContentText(getString(R.string.approve_text, name))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(APPROVAL_TIMEOUT_MS)
+            .addAction(0, getString(R.string.approve_once), action(2, ACTION_APPROVE))
+            .addAction(0, getString(R.string.approve_always), action(3, ACTION_APPROVE, remember = true))
+            .addAction(0, getString(R.string.deny), action(4, ACTION_DENY))
+            .build()
+        nm.notify(APPROVE_NOTIF_ID, n)
     }
 
     private fun showReady() {
@@ -171,6 +239,7 @@ class ShareService : Service() {
     }
 
     override fun onDestroy() {
+        clearPending()
         closePeer()
         signaling?.close()
         runCatching { capturer?.stopCapture() }
@@ -222,6 +291,21 @@ class ShareService : Service() {
         private const val MAX_SIDE = 1280
         private const val EXTRA_PERMISSION = "permission"
         private const val ACTION_STOP = "app.sonview.STOP"
+        private const val ACTION_APPROVE = "app.sonview.APPROVE"
+        private const val ACTION_DENY = "app.sonview.DENY"
+        private const val EXTRA_REMEMBER = "remember"
+        private const val APPROVE_CHANNEL = "approve"
+        private const val APPROVE_NOTIF_ID = 2
+        private const val APPROVAL_TIMEOUT_MS = 60_000L
+
+        /** Called from the in-app dialog. */
+        fun approve(ctx: Context, remember: Boolean) {
+            ctx.startService(Intent(ctx, ShareService::class.java).setAction(ACTION_APPROVE).putExtra(EXTRA_REMEMBER, remember))
+        }
+
+        fun deny(ctx: Context) {
+            ctx.startService(Intent(ctx, ShareService::class.java).setAction(ACTION_DENY))
+        }
 
         fun start(ctx: Context, resultCode: Int, data: Intent) {
             check(resultCode == Activity.RESULT_OK)

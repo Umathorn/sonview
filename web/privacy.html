@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SonView – นโยบายความเป็นส่วนตัว / Privacy Policy</title>
+<style>
+  body { max-width: 760px; margin: 0 auto; padding: 24px; font-family: system-ui, "Segoe UI", "Leelawadee UI", sans-serif; line-height: 1.6; color: #222; }
+  h1 { font-size: 26px; } h2 { font-size: 20px; margin-top: 32px; }
+  hr { margin: 48px 0; }
+</style>
+</head>
+<body>
+<!-- TODO before publishing: replace CONTACT_EMAIL and DEVELOPER_NAME below. -->
+
+<h1>นโยบายความเป็นส่วนตัวของ SonView</h1>
+<p>มีผลตั้งแต่: 12 ธันวาคม 2026</p>
+<p>SonView เป็นแอปที่ให้คุณดูและควบคุมมือถือ Android ของคุณเองจากคอมพิวเตอร์ ผ่านอินเทอร์เน็ต นโยบายนี้อธิบายว่าแอปใช้ข้อมูลอะไร และใช้อย่างไร</p>
+
+<h2>1. ภาพหน้าจอ</h2>
+<p>SonView จับภาพหน้าจอเฉพาะตอนที่คุณกด "เปิดใช้งาน" และอนุญาตในหน้าต่างของ Android แล้วเท่านั้น ภาพจะส่งไปยังคอมพิวเตอร์ที่คุณกดอนุญาตบนมือถือเท่านั้น โดยเข้ารหัสแบบ WebRTC (DTLS-SRTP) ระหว่างสองเครื่อง ถ้าเชื่อมต่อตรงไม่ได้ ภาพอาจผ่านเซิร์ฟเวอร์ส่งต่อ (TURN) ในรูปที่เข้ารหัสไว้ ซึ่งเซิร์ฟเวอร์ถอดรหัสไม่ได้ เราไม่บันทึกหรือเก็บภาพหน้าจอไว้ที่ใด</p>
+
+<h2>2. การควบคุมผ่าน Accessibility Service</h2>
+<p>ถ้าคุณเปิดให้ควบคุมได้ SonView ใช้ Accessibility Service API เพื่อแตะ ปัด กดปุ่มระบบ และพิมพ์ตามคำสั่งที่คุณส่งจากคอมพิวเตอร์ที่อนุญาตแล้ว แอปอ่านเฉพาะช่องข้อความที่กำลังพิมพ์อยู่ เพื่อเติมข้อความที่พิมพ์จากคอมเท่านั้น ข้อมูลนี้อยู่บนมือถือของคุณ ไม่ถูกเก็บ ไม่ถูกแชร์ และไม่ถูกส่งไปยังเซิร์ฟเวอร์ แอปไม่ทำอะไรเองโดยอัตโนมัติ</p>
+
+<h2>3. ข้อมูลที่เซิร์ฟเวอร์ใช้เพื่อเชื่อมต่อ</h2>
+<p>เพื่อจับคู่มือถือกับคอมพิวเตอร์ เซิร์ฟเวอร์ของ SonView ได้รับข้อมูลต่อไปนี้:</p>
+<ul>
+  <li>รหัสเชื่อมต่อ 6 หลัก และรหัสสุ่มประจำแอปบนมือถือ (ไม่ใช่ IMEI หรือรหัสโฆษณา)</li>
+  <li>ชื่อรุ่นมือถือ (เช่น "Pixel 8") เพื่อแสดงบนคอม</li>
+  <li>รหัสสุ่มของเบราว์เซอร์บนคอม และชื่อระบบ/เบราว์เซอร์ (เช่น "Windows · Chrome") เพื่อแสดงบนมือถือตอนขออนุญาต</li>
+  <li>หมายเลข IP ซึ่งจำเป็นต่อการเชื่อมต่ออินเทอร์เน็ต และใช้จำกัดการเดารหัสผิด</li>
+</ul>
+<p>ข้อมูลเหล่านี้ใช้เพื่อเชื่อมต่อเท่านั้น เก็บในหน่วยความจำของเซิร์ฟเวอร์ระหว่างที่เชื่อมต่ออยู่ เราไม่มีระบบบัญชีผู้ใช้ ไม่ขาย และไม่แชร์ข้อมูลให้บุคคลอื่น แอปใช้เซิร์ฟเวอร์ STUN สาธารณะของ Google เพื่อหาเส้นทางเชื่อมต่อ ซึ่งจะเห็นหมายเลข IP ของคุณ</p>
+
+<h2>4. ข้อมูลที่เก็บบนมือถือ</h2>
+<p>รหัสสุ่มประจำแอป และรายการคอมพิวเตอร์ที่คุณเลือก "อนุญาตเสมอ" เก็บไว้บนมือถือเท่านั้น ล้างได้ด้วยปุ่ม "ล้างรายการคอมที่จำไว้" หรือถอนการติดตั้งแอป</p>
+
+<h2>5. โฆษณาและการวิเคราะห์</h2>
+<p>SonView ไม่มีโฆษณา และไม่ใช้เครื่องมือวิเคราะห์หรือติดตามผู้ใช้</p>
+
+<h2>6. เด็ก</h2>
+<p>SonView ไม่ได้ออกแบบมาสำหรับเด็กอายุต่ำกว่า 13 ปี</p>
+
+<h2>7. การควบคุมของคุณ</h2>
+<p>คุณหยุดแชร์ได้ทุกเมื่อด้วยปุ่ม "หยุดใช้งาน" ในแอปหรือในการแจ้งเตือน และปิดการควบคุมได้ที่ การตั้งค่า → การช่วยเหลือพิเศษ ทุกการเชื่อมต่อจากคอมใหม่ต้องได้รับอนุญาตบนมือถือก่อน</p>
+
+<h2>8. ติดต่อ</h2>
+<p>DEVELOPER_NAME — อีเมล: CONTACT_EMAIL</p>
+
+<hr>
+
+<h1>SonView Privacy Policy</h1>
+<p>Effective date: December 12, 2026</p>
+<p>SonView lets you view and control your own Android phone from a computer over the internet. This policy explains what data the app uses and how.</p>
+
+<h2>1. Screen content</h2>
+<p>SonView captures the screen only after you tap "Start" and accept Android's screen-capture prompt. The video is sent only to a computer you approved on the phone, encrypted end to end with WebRTC (DTLS-SRTP). If a direct connection is not possible, the encrypted video may pass through a relay (TURN) server that cannot decrypt it. We do not record or store screen content anywhere.</p>
+
+<h2>2. Control through the Accessibility Service</h2>
+<p>If you allow control, SonView uses the Accessibility Service API to perform taps, swipes, system buttons and typing that you send from an approved computer. It reads only the focused text field, so typed text can be added to it. This data stays on your phone; it is not stored, shared or sent to any server. The app never acts on its own.</p>
+
+<h2>3. Data the server uses to connect</h2>
+<p>To pair your phone with your computer, the SonView server receives:</p>
+<ul>
+  <li>the 6-digit connection code and a random app ID for the phone (not the IMEI or advertising ID);</li>
+  <li>the phone model name (e.g. "Pixel 8"), shown on the computer;</li>
+  <li>a random browser ID and the system/browser name (e.g. "Windows · Chrome"), shown on the phone when asking for approval;</li>
+  <li>IP addresses, which are needed for any internet connection and are used to limit wrong-code guesses.</li>
+</ul>
+<p>This data is used only to connect and is kept in the server's memory while you are connected. There are no user accounts. We do not sell or share data with anyone. The app uses Google's public STUN server to find a network route, which sees your IP address.</p>
+
+<h2>4. Data stored on the phone</h2>
+<p>The random app ID and the list of computers you chose to "Always allow" are stored only on the phone. Clear them with "Forget saved computers" or by uninstalling the app.</p>
+
+<h2>5. Ads and analytics</h2>
+<p>SonView has no ads and uses no analytics or tracking tools.</p>
+
+<h2>6. Children</h2>
+<p>SonView is not directed at children under 13.</p>
+
+<h2>7. Your controls</h2>
+<p>Stop sharing at any time with "Stop" in the app or the notification, and turn off control in Settings → Accessibility. Every new computer must be approved on the phone before it can connect.</p>
+
+<h2>8. Contact</h2>
+<p>DEVELOPER_NAME — Email: CONTACT_EMAIL</p>
+</body>
+</html>

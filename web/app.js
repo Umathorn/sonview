@@ -7,6 +7,16 @@ const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hos
 
 let ws, pc, input, pendingCandidates = [];
 
+// Stable id for this browser so the phone can remember it as a trusted PC.
+const viewerId = localStorage.getItem('sonview.viewerId') ?? crypto.randomUUID();
+localStorage.setItem('sonview.viewerId', viewerId);
+const viewerName = (() => {
+  const ua = navigator.userAgent;
+  const os = /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'PC';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : 'Browser';
+  return `${os} · ${br}`;
+})();
+
 $('code').value = localStorage.getItem('sonview.code') ?? '';
 $('code').addEventListener('input', (e) => (e.target.value = e.target.value.replace(/\D/g, '')));
 
@@ -28,7 +38,7 @@ function connect(code) {
   $('go').disabled = true;
   status('กำลังเชื่อมต่อ…', true);
   const sock = (ws = new WebSocket(wsUrl));
-  sock.onopen = () => sock.send(JSON.stringify({ type: 'join', code }));
+  sock.onopen = () => sock.send(JSON.stringify({ type: 'join', code, viewerId, viewerName }));
   // Ignore close events from sockets we already dropped ourselves.
   sock.onclose = () => ws === sock && !pc && disconnect('การเชื่อมต่อกับเซิร์ฟเวอร์หลุด');
   sock.onmessage = async (ev) => {
@@ -39,11 +49,12 @@ function connect(code) {
           'not-found': 'ไม่พบรหัสนี้ ตรวจดูว่ามือถือเปิด SonView อยู่',
           busy: 'มือถือเครื่องนี้มีคนเชื่อมต่ออยู่แล้ว',
           'rate-limited': 'ใส่รหัสผิดหลายครั้ง รอสักครู่แล้วลองใหม่',
+          denied: 'มือถือปฏิเสธการเชื่อมต่อ',
         }[msg.reason] ?? 'เชื่อมต่อไม่สำเร็จ');
       case 'joined':
         localStorage.setItem('sonview.code', code);
         $('name').textContent = msg.name ?? '';
-        status('รอมือถือตอบรับ…', true);
+        status('รอให้มือถือกด "อนุญาต"…', true);
         return createPeer(msg.iceServers);
       case 'signal':
         return onSignal(msg.data);

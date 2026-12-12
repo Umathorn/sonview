@@ -6,3 +6,7 @@ local.properties
 *.iml
 *.apk
 .DS_Store
+keystore.properties
+*.jks
+*.keystore
+*.aab

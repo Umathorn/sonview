@@ -35,6 +35,20 @@ const inputs = await phone.evaluate(() => window.inputs);
 console.log('inputs', JSON.stringify(inputs.slice(0, 3)), '+ text:', inputs.filter((m) => m.t === 'text').map((m) => m.s).join(''));
 await pcPage.screenshot({ path: process.env.SHOT ?? '/tmp/sonview-e2e.png' });
 
+const viewer = await phone.evaluate(() => window.lastViewer);
+console.log('phone saw viewer', viewer.viewerName, viewer.viewerId.length === 36);
+
+// Owner taps "Deny" on a second fake phone.
+const phone2 = await ctx.newPage();
+await phone2.goto(`${base}/dev/phone.html?deny`);
+await phone2.waitForFunction(() => /^\d{6}$/.test(document.getElementById('code').textContent));
+const pc2 = await ctx.newPage();
+await pc2.goto(base);
+await pc2.fill('#code', await phone2.textContent('#code'));
+await pc2.click('#go');
+await pc2.waitForFunction(() => document.getElementById('status').textContent.includes('ปฏิเสธ'));
+console.log('denied ->', await pc2.textContent('#status'));
+
 await phone.close();
 await pcPage.waitForFunction(() => document.getElementById('status').textContent.includes('หยุด'));
 console.log('phone left ->', await pcPage.textContent('#status'));
